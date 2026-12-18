@@ -1,0 +1,41 @@
+(async () => {
+  const currentUrl = location.href.split('#')[0];
+  const postLinks = [...new Set(
+    [...document.querySelectorAll('a[href]')]
+      .filter(a => !a.closest('header, nav, footer, aside'))
+      .map(a => a.href.split('#')[0])
+      .filter(u => {
+        try {
+          const p = new URL(u);
+          return p.origin === location.origin
+            && p.pathname.length > 1https://github.com/26002522-droid/MAYHUTBUI2/tree/main
+            && !u.includes('/page/')
+            && !u.includes('/category/')
+            && u !== currentUrl;
+        } catch { return false; }
+      })
+  )];
+
+  console.log(`Đang quét ${postLinks.length} bài viết...`);
+  const driveLinks = new Set();
+
+  for (const url of postLinks) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const html = await res.text();
+      const matches = html.match(/https?:\/\/(?:drive|docs)\.google\.com\/[^\s"'<>\\)]+/g) || [];
+      matches.forEach(m => driveLinks.add(m.replace(/&amp;/g, '&').replace(/[.,;]+$/, '')));
+      await new Promise(r => setTimeout(r, 400)); // nghỉ ngắn để tránh bị web chặn
+    } catch {
+      console.warn('Không quét được:', url);
+    }
+  }
+
+  const output = [...driveLinks].join('\n');
+  console.log(`Hoàn tất! Tìm thấy ${driveLinks.size} link Google Drive:\n${output}`);
+  if (driveLinks.size > 0 && typeof copy === 'function') {
+    copy(output);
+    console.log('Đã tự động copy danh sách vào bộ nhớ tạm (Clipboard).');
+  }
+})();
